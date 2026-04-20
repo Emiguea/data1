@@ -1,25 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="purple_200">#FFBB86FC</color>
-    <color name="purple_500">#FF6200EE</color>
-    <color name="purple_700">#FF3700B3</color>
-    <color name="teal_200">#FF03DAC5</color>
-    <color name="teal_700">#FF018786</color>
+    <color name="pink_50">#FFFCEC</color>
+    <color name="pink_100">#FFF0F5</color>
+    <color name="pink_200">#FFE4EC</color>
+    <color name="pink_300">#FFB6C1</color>
+    <color name="pink_400">#FF87A5</color>
+    <color name="pink_500">#FF69B4</color>
+    <color name="pink_600">#FF1493</color>
+    <color name="pink_700">#DB7093</color>
+    <color name="pink_800">#C71585</color>
+    <color name="pink_900">#8B008B</color>
+    
+    <color name="rose_200">#FFB6C1</color>
+    <color name="rose_300">#FF87A5</color>
+    <color name="rose_400">#FF69B4</color>
+    <color name="rose_500">#FF1493</color>
+    
+    <color name="coral_300">#FF7F7F</color>
+    <color name="coral_400">#FF6B6B</color>
+    <color name="coral_500">#FF6347</color>
+    
+    <color name="peach_200">#FFDAB9</color>
+    <color name="peach_300">#FFCBA4</color>
+    <color name="peach_400">#FFB380</color>
+    
+    <color name="lilac_200">#E6E6FA</color>
+    <color name="lilac_300">#CBC3E3</color>
+    <color name="lilac_400">#B19CD9</color>
+    
+    <color name="mint_200">#98FF98</color>
+    <color name="mint_300">#7FFFD4</color>
+    <color name="mint_400">#3EB489</color>
+    
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     
-    <color name="primary">#6200EE</color>
-    <color name="primary_variant">#3700B3</color>
-    <color name="secondary">#03DAC5</color>
+    <color name="primary">@color/pink_500</color>
+    <color name="primary_variant">@color/pink_700</color>
+    <color name="secondary">@color/coral_400</color>
+    <color name="secondary_variant">@color/coral_500</color>
+    <color name="tertiary">@color/lilac_400</color>
     
-    <color name="event_color_blue">#FF2196F3</color>
-    <color name="event_color_green">#FF4CAF50</color>
-    <color name="event_color_red">#FFF44336</color>
-    <color name="event_color_orange">#FFFF9800</color>
-    <color name="event_color_purple">#FF9C27B0</color>
+    <color name="surface">@color/pink_50</color>
+    <color name="surface_variant">@color/pink_100</color>
+    <color name="background">@color/pink_50</color>
+    
+    <color name="event_color_pink">#FF69B4</color>
+    <color name="event_color_rose">#FF1493</color>
+    <color name="event_color_coral">#FF6B6B</color>
+    <color name="event_color_peach">#FFB380</color>
+    <color name="event_color_lilac">#B19CD9</color>
+    <color name="event_color_mint">#3EB489</color>
     
     <color name="text_primary">#DE000000</color>
     <color name="text_secondary">#8A000000</color>
+    <color name="text_on_primary">#FFFFFFFF</color>
+    
     <color name="divider">#1F000000</color>
-    <color name="background">#FFFAFAFA</color>
+    
+    <color name="fab_color">@color/pink_500</color>
+    <color name="fab_ripple_color">@color/pink_300</color>
+    
+    <color name="card_background">#FFFFFFFF</color>
+    <color name="card_checked_background">@color/pink_100</color>
 </resources>

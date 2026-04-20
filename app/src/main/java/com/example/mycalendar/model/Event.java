@@ -31,7 +31,7 @@ public class Event implements Parcelable {
         this.reminderType = Constants.REMINDER_NONE;
         this.reminderTime = 0;
         this.repeatType = Constants.REPEAT_NONE;
-        this.eventColor = Constants.COLOR_BLUE;
+        this.eventColor = Constants.COLOR_PINK;
         this.createdAt = System.currentTimeMillis();
         this.updatedAt = System.currentTimeMillis();
         this.isEnabled = true;

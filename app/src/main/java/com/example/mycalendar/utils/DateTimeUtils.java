@@ -99,18 +99,20 @@ public class DateTimeUtils {
     
     public static int getEventColorResId(int colorIndex) {
         switch (colorIndex) {
-            case Constants.COLOR_BLUE:
-                return R.color.event_color_blue;
-            case Constants.COLOR_GREEN:
-                return R.color.event_color_green;
-            case Constants.COLOR_RED:
-                return R.color.event_color_red;
-            case Constants.COLOR_ORANGE:
-                return R.color.event_color_orange;
-            case Constants.COLOR_PURPLE:
-                return R.color.event_color_purple;
+            case Constants.COLOR_PINK:
+                return R.color.event_color_pink;
+            case Constants.COLOR_ROSE:
+                return R.color.event_color_rose;
+            case Constants.COLOR_CORAL:
+                return R.color.event_color_coral;
+            case Constants.COLOR_PEACH:
+                return R.color.event_color_peach;
+            case Constants.COLOR_LILAC:
+                return R.color.event_color_lilac;
+            case Constants.COLOR_MINT:
+                return R.color.event_color_mint;
             default:
-                return R.color.event_color_blue;
+                return R.color.event_color_pink;
         }
     }
     

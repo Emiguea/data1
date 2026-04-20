@@ -35,11 +35,12 @@ public class Constants {
     public static final int REPEAT_MONTHLY = 3;
     public static final int REPEAT_YEARLY = 4;
     
-    public static final int COLOR_BLUE = 0;
-    public static final int COLOR_GREEN = 1;
-    public static final int COLOR_RED = 2;
-    public static final int COLOR_ORANGE = 3;
-    public static final int COLOR_PURPLE = 4;
+    public static final int COLOR_PINK = 0;
+    public static final int COLOR_ROSE = 1;
+    public static final int COLOR_CORAL = 2;
+    public static final int COLOR_PEACH = 3;
+    public static final int COLOR_LILAC = 4;
+    public static final int COLOR_MINT = 5;
     
     public static final String EXTRA_EVENT_ID = "extra_event_id";
     public static final String EXTRA_IS_NEW_EVENT = "extra_is_new_event";
