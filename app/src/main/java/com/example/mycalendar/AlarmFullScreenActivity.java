@@ -12,6 +12,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Message;
 import android.os.Vibrator;
 import android.view.Window;
 import android.view.WindowManager;
@@ -26,18 +27,52 @@ import com.example.mycalendar.model.Event;
 import com.example.mycalendar.utils.Constants;
 import com.example.mycalendar.utils.DateTimeUtils;
 
+import java.lang.ref.WeakReference;
+
 public class AlarmFullScreenActivity extends AppCompatActivity {
+    
+    private static final int MSG_STOP_ALARM = 1001;
     
     private Ringtone ringtone;
     private Vibrator vibrator;
     private Event currentEvent;
     private long eventId;
-    private Handler handler;
-    private Runnable stopAlarmRunnable;
+    
+    private static class SafeHandler extends Handler {
+        private final WeakReference<AlarmFullScreenActivity> activityRef;
+        
+        SafeHandler(AlarmFullScreenActivity activity) {
+            super(Looper.getMainLooper());
+            activityRef = new WeakReference<>(activity);
+        }
+        
+        @Override
+        public void handleMessage(Message msg) {
+            AlarmFullScreenActivity activity = activityRef.get();
+            if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+                return;
+            }
+            
+            if (msg.what == MSG_STOP_ALARM) {
+                activity.stopAlarm();
+                if (!activity.isFinishing()) {
+                    activity.finish();
+                }
+            }
+        }
+        
+        void removeAllCallbacksAndMessages() {
+            removeCallbacksAndMessages(null);
+        }
+    }
+    
+    private SafeHandler safeHandler;
     
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        
+        safeHandler = new SafeHandler(this);
         
         setupWindowFlags();
         
@@ -49,15 +84,27 @@ public class AlarmFullScreenActivity extends AppCompatActivity {
         
         startAlarm();
         
-        handler = new Handler(Looper.getMainLooper());
-        stopAlarmRunnable = this::stopAlarm;
-        handler.postDelayed(stopAlarmRunnable, Constants.WAKE_LOCK_TIMEOUT);
+        scheduleAutoStop();
     }
     
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         handleIntent(intent);
+    }
+    
+    private void scheduleAutoStop() {
+        if (safeHandler != null) {
+            safeHandler.removeAllCallbacksAndMessages();
+            Message msg = safeHandler.obtainMessage(MSG_STOP_ALARM);
+            safeHandler.sendMessageDelayed(msg, Constants.WAKE_LOCK_TIMEOUT);
+        }
+    }
+    
+    private void cancelAutoStop() {
+        if (safeHandler != null) {
+            safeHandler.removeAllCallbacksAndMessages();
+        }
     }
     
     private void setupWindowFlags() {
@@ -93,11 +140,6 @@ public class AlarmFullScreenActivity extends AppCompatActivity {
     }
     
     private void initViews() {
-        TextView tvTitle = findViewById(R.id.tv_alarm_title);
-        TextView tvTime = findViewById(R.id.tv_alarm_time);
-        TextView tvLocation = findViewById(R.id.tv_alarm_location);
-        TextView tvReminder = findViewById(R.id.tv_alarm_reminder);
-        
         Button btnStop = findViewById(R.id.btn_alarm_stop);
         Button btnSnooze = findViewById(R.id.btn_alarm_snooze);
         
@@ -192,7 +234,7 @@ public class AlarmFullScreenActivity extends AppCompatActivity {
         }
     }
     
-    private void stopAlarm() {
+    void stopAlarm() {
         if (ringtone != null && ringtone.isPlaying()) {
             ringtone.stop();
         }
@@ -201,9 +243,7 @@ public class AlarmFullScreenActivity extends AppCompatActivity {
             vibrator.cancel();
         }
         
-        if (handler != null && stopAlarmRunnable != null) {
-            handler.removeCallbacks(stopAlarmRunnable);
-        }
+        cancelAutoStop();
     }
     
     private void stopAlarmAndFinish() {
@@ -226,7 +266,7 @@ public class AlarmFullScreenActivity extends AppCompatActivity {
             
             Event snoozeEvent = new Event();
             snoozeEvent.setId(currentEvent.getId());
-            snoozeEvent.setTitle(currentEvent.getTitle() + " (" + getString(R.string.btn_snooze) + ")");
+            snoozeEvent.setTitle(currentEvent.getTitle() + " (" + getString(R.string.btn_snooze, Constants.SNOOZE_DURATION_MINUTES) + ")");
             snoozeEvent.setDescription(currentEvent.getDescription());
             snoozeEvent.setLocation(currentEvent.getLocation());
             snoozeEvent.setStartTime(snoozeTime + 60000);
@@ -249,9 +289,27 @@ public class AlarmFullScreenActivity extends AppCompatActivity {
     }
     
     @Override
+    protected void onPause() {
+        super.onPause();
+        
+        if (isFinishing()) {
+            cancelAutoStop();
+        }
+    }
+    
+    @Override
     protected void onDestroy() {
         super.onDestroy();
         stopAlarm();
+        
+        if (safeHandler != null) {
+            safeHandler.removeAllCallbacksAndMessages();
+        }
+        
+        safeHandler = null;
+        ringtone = null;
+        vibrator = null;
+        currentEvent = null;
     }
     
     @Override
