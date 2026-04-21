@@ -136,8 +136,58 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         Log.w(TAG, "升级数据库从版本 " + oldVersion + " 到 " + newVersion);
-        db.execSQL("DROP TABLE IF EXISTS " + Constants.TABLE_EVENTS);
-        onCreate(db);
+        
+        if (oldVersion < 2) {
+            Log.d(TAG, "升级到版本 2，添加重复相关字段");
+            
+            try {
+                db.execSQL("ALTER TABLE " + Constants.TABLE_EVENTS + " ADD COLUMN " 
+                        + Constants.COLUMN_REPEAT_END_TYPE + " INTEGER DEFAULT 0");
+            } catch (Exception e) {
+                Log.w(TAG, "列 " + Constants.COLUMN_REPEAT_END_TYPE + " 可能已存在", e);
+            }
+            
+            try {
+                db.execSQL("ALTER TABLE " + Constants.TABLE_EVENTS + " ADD COLUMN " 
+                        + Constants.COLUMN_REPEAT_END_COUNT + " INTEGER DEFAULT 0");
+            } catch (Exception e) {
+                Log.w(TAG, "列 " + Constants.COLUMN_REPEAT_END_COUNT + " 可能已存在", e);
+            }
+            
+            try {
+                db.execSQL("ALTER TABLE " + Constants.TABLE_EVENTS + " ADD COLUMN " 
+                        + Constants.COLUMN_REPEAT_END_DATE + " INTEGER DEFAULT 0");
+            } catch (Exception e) {
+                Log.w(TAG, "列 " + Constants.COLUMN_REPEAT_END_DATE + " 可能已存在", e);
+            }
+            
+            try {
+                db.execSQL("ALTER TABLE " + Constants.TABLE_EVENTS + " ADD COLUMN " 
+                        + Constants.COLUMN_REPEAT_WEEKDAYS + " INTEGER DEFAULT " + Constants.WEEKDAY_MASK_ALL);
+            } catch (Exception e) {
+                Log.w(TAG, "列 " + Constants.COLUMN_REPEAT_WEEKDAYS + " 可能已存在", e);
+            }
+            
+            try {
+                db.execSQL("ALTER TABLE " + Constants.TABLE_EVENTS + " ADD COLUMN " 
+                        + Constants.COLUMN_REPEAT_MONTH_DAY + " INTEGER DEFAULT -1");
+            } catch (Exception e) {
+                Log.w(TAG, "列 " + Constants.COLUMN_REPEAT_MONTH_DAY + " 可能已存在", e);
+            }
+            
+            try {
+                db.execSQL("ALTER TABLE " + Constants.TABLE_EVENTS + " ADD COLUMN " 
+                        + Constants.COLUMN_REPEAT_OCCURRENCES + " INTEGER DEFAULT 0");
+            } catch (Exception e) {
+                Log.w(TAG, "列 " + Constants.COLUMN_REPEAT_OCCURRENCES + " 可能已存在", e);
+            }
+            
+            Log.d(TAG, "版本 2 升级完成，添加了 6 个新字段");
+        }
+        
+        if (oldVersion < 3) {
+            // 未来版本 3 的升级逻辑
+        }
     }
     
     @Override
