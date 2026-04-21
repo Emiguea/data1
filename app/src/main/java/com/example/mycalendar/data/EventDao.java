@@ -11,18 +11,15 @@ import com.example.mycalendar.utils.Constants;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Callable;
 
 public class EventDao {
     
     private static final String TAG = "EventDao";
     
     private final DatabaseHelper dbHelper;
-    private final Context context;
     
     public EventDao(Context context) {
-        this.context = context.getApplicationContext();
-        this.dbHelper = DatabaseHelper.getInstance(this.context);
+        this.dbHelper = DatabaseHelper.getInstance(context.getApplicationContext());
     }
     
     @FunctionalInterface
@@ -137,21 +134,27 @@ public class EventDao {
             String selection = Constants.COLUMN_ID + " = ?";
             String[] selectionArgs = {String.valueOf(eventId)};
             
-            Cursor cursor = db.query(
-                    Constants.TABLE_EVENTS,
-                    projection,
-                    selection,
-                    selectionArgs,
-                    null,
-                    null,
-                    null
-            );
-            
+            Cursor cursor = null;
             Event event = null;
-            if (cursor != null && cursor.moveToFirst()) {
-                event = cursorToEvent(cursor);
-                cursor.close();
+            
+            try {
+                cursor = db.query(
+                        Constants.TABLE_EVENTS,
+                        projection,
+                        selection,
+                        selectionArgs,
+                        null,
+                        null,
+                        null
+                );
+                
+                if (cursor != null && cursor.moveToFirst()) {
+                    event = cursorToEvent(cursor);
+                }
+            } finally {
+                closeCursor(cursor);
             }
+            
             return event;
         });
     }
@@ -178,22 +181,28 @@ public class EventDao {
             
             String sortOrder = Constants.COLUMN_START_TIME + " ASC";
             
-            Cursor cursor = db.query(
-                    Constants.TABLE_EVENTS,
-                    projection,
-                    null,
-                    null,
-                    null,
-                    null,
-                    sortOrder
-            );
+            Cursor cursor = null;
             
-            if (cursor != null) {
-                while (cursor.moveToNext()) {
-                    events.add(cursorToEvent(cursor));
+            try {
+                cursor = db.query(
+                        Constants.TABLE_EVENTS,
+                        projection,
+                        null,
+                        null,
+                        null,
+                        null,
+                        sortOrder
+                );
+                
+                if (cursor != null) {
+                    while (cursor.moveToNext()) {
+                        events.add(cursorToEvent(cursor));
+                    }
                 }
-                cursor.close();
+            } finally {
+                closeCursor(cursor);
             }
+            
             return events;
         });
     }
@@ -223,22 +232,28 @@ public class EventDao {
             
             String sortOrder = Constants.COLUMN_START_TIME + " ASC";
             
-            Cursor cursor = db.query(
-                    Constants.TABLE_EVENTS,
-                    projection,
-                    selection,
-                    selectionArgs,
-                    null,
-                    null,
-                    sortOrder
-            );
+            Cursor cursor = null;
             
-            if (cursor != null) {
-                while (cursor.moveToNext()) {
-                    events.add(cursorToEvent(cursor));
+            try {
+                cursor = db.query(
+                        Constants.TABLE_EVENTS,
+                        projection,
+                        selection,
+                        selectionArgs,
+                        null,
+                        null,
+                        sortOrder
+                );
+                
+                if (cursor != null) {
+                    while (cursor.moveToNext()) {
+                        events.add(cursorToEvent(cursor));
+                    }
                 }
-                cursor.close();
+            } finally {
+                closeCursor(cursor);
             }
+            
             return events;
         });
     }
@@ -268,24 +283,40 @@ public class EventDao {
             
             String sortOrder = Constants.COLUMN_REMINDER_TIME + " ASC";
             
-            Cursor cursor = db.query(
-                    Constants.TABLE_EVENTS,
-                    projection,
-                    selection,
-                    selectionArgs,
-                    null,
-                    null,
-                    sortOrder
-            );
+            Cursor cursor = null;
             
-            if (cursor != null) {
-                while (cursor.moveToNext()) {
-                    events.add(cursorToEvent(cursor));
+            try {
+                cursor = db.query(
+                        Constants.TABLE_EVENTS,
+                        projection,
+                        selection,
+                        selectionArgs,
+                        null,
+                        null,
+                        sortOrder
+                );
+                
+                if (cursor != null) {
+                    while (cursor.moveToNext()) {
+                        events.add(cursorToEvent(cursor));
+                    }
                 }
-                cursor.close();
+            } finally {
+                closeCursor(cursor);
             }
+            
             return events;
         });
+    }
+    
+    private void closeCursor(Cursor cursor) {
+        if (cursor != null && !cursor.isClosed()) {
+            try {
+                cursor.close();
+            } catch (Exception e) {
+                Log.w(TAG, "关闭 Cursor 时出现异常", e);
+            }
+        }
     }
     
     private Event cursorToEvent(Cursor cursor) {
