@@ -193,7 +193,48 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     @Override
     public void onDowngrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         Log.w(TAG, "降级数据库从版本 " + oldVersion + " 到 " + newVersion);
-        onUpgrade(db, oldVersion, newVersion);
+        
+        if (oldVersion > 2 && newVersion <= 2) {
+            Log.w(TAG, "降级到版本 2 或更低，需要处理新增列");
+            
+            try {
+                String tempTable = Constants.TABLE_EVENTS + "_temp";
+                
+                db.execSQL("DROP TABLE IF EXISTS " + tempTable);
+                
+                db.execSQL("CREATE TABLE " + tempTable + " AS SELECT "
+                        + Constants.COLUMN_ID + ", "
+                        + Constants.COLUMN_TITLE + ", "
+                        + Constants.COLUMN_DESCRIPTION + ", "
+                        + Constants.COLUMN_LOCATION + ", "
+                        + Constants.COLUMN_START_TIME + ", "
+                        + Constants.COLUMN_END_TIME + ", "
+                        + Constants.COLUMN_REMINDER_TYPE + ", "
+                        + Constants.COLUMN_REMINDER_TIME + ", "
+                        + Constants.COLUMN_REPEAT_TYPE + ", "
+                        + Constants.COLUMN_EVENT_COLOR + ", "
+                        + Constants.COLUMN_CREATED_AT + ", "
+                        + Constants.COLUMN_UPDATED_AT + ", "
+                        + Constants.COLUMN_IS_ENABLED
+                        + " FROM " + Constants.TABLE_EVENTS);
+                
+                db.execSQL("DROP TABLE " + Constants.TABLE_EVENTS);
+                
+                db.execSQL("ALTER TABLE " + tempTable + " RENAME TO " + Constants.TABLE_EVENTS);
+                
+                Log.d(TAG, "降级完成，已删除版本 2 新增的列，保留了核心数据");
+                
+            } catch (Exception e) {
+                Log.e(TAG, "优雅降级失败，尝试删除重建", e);
+                
+                db.execSQL("DROP TABLE IF EXISTS " + Constants.TABLE_EVENTS);
+                onCreate(db);
+            }
+        } else {
+            Log.w(TAG, "其他降级场景，删除重建");
+            db.execSQL("DROP TABLE IF EXISTS " + Constants.TABLE_EVENTS);
+            onCreate(db);
+        }
     }
     
     @Override
