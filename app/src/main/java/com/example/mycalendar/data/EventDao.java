@@ -4,28 +4,63 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import android.util.Log;
 
 import com.example.mycalendar.model.Event;
 import com.example.mycalendar.utils.Constants;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Callable;
 
 public class EventDao {
     
+    private static final String TAG = "EventDao";
+    
     private final DatabaseHelper dbHelper;
+    private final Context context;
     
     public EventDao(Context context) {
-        this.dbHelper = DatabaseHelper.getInstance(context);
+        this.context = context.getApplicationContext();
+        this.dbHelper = DatabaseHelper.getInstance(this.context);
     }
     
-    public long insertEvent(Event event) {
-        SQLiteDatabase db = dbHelper.getWritableDatabase();
-        long id = -1;
-        
+    @FunctionalInterface
+    public interface DatabaseOperation<T> {
+        T execute(SQLiteDatabase db) throws Exception;
+    }
+    
+    private <T> T executeRead(DatabaseOperation<T> operation) {
+        SQLiteDatabase db = null;
         try {
+            db = dbHelper.getReadableDatabase();
+            return operation.execute(db);
+        } catch (Exception e) {
+            Log.e(TAG, "读取数据库操作失败", e);
+            return null;
+        }
+    }
+    
+    private <T> T executeWrite(DatabaseOperation<T> operation) {
+        SQLiteDatabase db = null;
+        try {
+            db = dbHelper.getWritableDatabase();
             db.beginTransaction();
-            
+            T result = operation.execute(db);
+            db.setTransactionSuccessful();
+            return result;
+        } catch (Exception e) {
+            Log.e(TAG, "写入数据库操作失败", e);
+            return (T) Long.valueOf(-1);
+        } finally {
+            if (db != null && db.inTransaction()) {
+                db.endTransaction();
+            }
+        }
+    }
+    
+    public long insertEvent(final Event event) {
+        return executeWrite(db -> {
             ContentValues values = new ContentValues();
             values.put(Constants.COLUMN_TITLE, event.getTitle());
             values.put(Constants.COLUMN_DESCRIPTION, event.getDescription());
@@ -40,25 +75,14 @@ public class EventDao {
             values.put(Constants.COLUMN_UPDATED_AT, System.currentTimeMillis());
             values.put(Constants.COLUMN_IS_ENABLED, event.isEnabled() ? 1 : 0);
             
-            id = db.insert(Constants.TABLE_EVENTS, null, values);
-            
-            if (id != -1) {
-                db.setTransactionSuccessful();
-            }
-        } finally {
-            db.endTransaction();
-        }
-        
-        return id;
+            long id = db.insert(Constants.TABLE_EVENTS, null, values);
+            Log.d(TAG, "插入事件成功，ID: " + id);
+            return id;
+        });
     }
     
-    public int updateEvent(Event event) {
-        SQLiteDatabase db = dbHelper.getWritableDatabase();
-        int rowsAffected = 0;
-        
-        try {
-            db.beginTransaction();
-            
+    public int updateEvent(final Event event) {
+        return executeWrite(db -> {
             ContentValues values = new ContentValues();
             values.put(Constants.COLUMN_TITLE, event.getTitle());
             values.put(Constants.COLUMN_DESCRIPTION, event.getDescription());
@@ -75,211 +99,193 @@ public class EventDao {
             String selection = Constants.COLUMN_ID + " = ?";
             String[] selectionArgs = {String.valueOf(event.getId())};
             
-            rowsAffected = db.update(Constants.TABLE_EVENTS, values, selection, selectionArgs);
-            
-            if (rowsAffected > 0) {
-                db.setTransactionSuccessful();
-            }
-        } finally {
-            db.endTransaction();
-        }
-        
-        return rowsAffected;
+            int rows = db.update(Constants.TABLE_EVENTS, values, selection, selectionArgs);
+            Log.d(TAG, "更新事件成功，影响行数: " + rows);
+            return rows;
+        });
     }
     
-    public int deleteEvent(long eventId) {
-        SQLiteDatabase db = dbHelper.getWritableDatabase();
-        int rowsAffected = 0;
-        
-        try {
-            db.beginTransaction();
+    public int deleteEvent(final long eventId) {
+        return executeWrite(db -> {
+            String selection = Constants.COLUMN_ID + " = ?";
+            String[] selectionArgs = {String.valueOf(eventId)};
+            
+            int rows = db.delete(Constants.TABLE_EVENTS, selection, selectionArgs);
+            Log.d(TAG, "删除事件成功，影响行数: " + rows);
+            return rows;
+        });
+    }
+    
+    public Event getEventById(final long eventId) {
+        return executeRead(db -> {
+            String[] projection = {
+                    Constants.COLUMN_ID,
+                    Constants.COLUMN_TITLE,
+                    Constants.COLUMN_DESCRIPTION,
+                    Constants.COLUMN_LOCATION,
+                    Constants.COLUMN_START_TIME,
+                    Constants.COLUMN_END_TIME,
+                    Constants.COLUMN_REMINDER_TYPE,
+                    Constants.COLUMN_REMINDER_TIME,
+                    Constants.COLUMN_REPEAT_TYPE,
+                    Constants.COLUMN_EVENT_COLOR,
+                    Constants.COLUMN_CREATED_AT,
+                    Constants.COLUMN_UPDATED_AT,
+                    Constants.COLUMN_IS_ENABLED
+            };
             
             String selection = Constants.COLUMN_ID + " = ?";
             String[] selectionArgs = {String.valueOf(eventId)};
             
-            rowsAffected = db.delete(Constants.TABLE_EVENTS, selection, selectionArgs);
+            Cursor cursor = db.query(
+                    Constants.TABLE_EVENTS,
+                    projection,
+                    selection,
+                    selectionArgs,
+                    null,
+                    null,
+                    null
+            );
             
-            if (rowsAffected > 0) {
-                db.setTransactionSuccessful();
+            Event event = null;
+            if (cursor != null && cursor.moveToFirst()) {
+                event = cursorToEvent(cursor);
+                cursor.close();
             }
-        } finally {
-            db.endTransaction();
-        }
-        
-        return rowsAffected;
-    }
-    
-    public Event getEventById(long eventId) {
-        SQLiteDatabase db = dbHelper.getReadableDatabase();
-        Event event = null;
-        
-        String[] projection = {
-                Constants.COLUMN_ID,
-                Constants.COLUMN_TITLE,
-                Constants.COLUMN_DESCRIPTION,
-                Constants.COLUMN_LOCATION,
-                Constants.COLUMN_START_TIME,
-                Constants.COLUMN_END_TIME,
-                Constants.COLUMN_REMINDER_TYPE,
-                Constants.COLUMN_REMINDER_TIME,
-                Constants.COLUMN_REPEAT_TYPE,
-                Constants.COLUMN_EVENT_COLOR,
-                Constants.COLUMN_CREATED_AT,
-                Constants.COLUMN_UPDATED_AT,
-                Constants.COLUMN_IS_ENABLED
-        };
-        
-        String selection = Constants.COLUMN_ID + " = ?";
-        String[] selectionArgs = {String.valueOf(eventId)};
-        
-        Cursor cursor = db.query(
-                Constants.TABLE_EVENTS,
-                projection,
-                selection,
-                selectionArgs,
-                null,
-                null,
-                null
-        );
-        
-        if (cursor != null && cursor.moveToFirst()) {
-            event = cursorToEvent(cursor);
-            cursor.close();
-        }
-        
-        return event;
+            return event;
+        });
     }
     
     public List<Event> getAllEvents() {
-        List<Event> events = new ArrayList<>();
-        SQLiteDatabase db = dbHelper.getReadableDatabase();
-        
-        String[] projection = {
-                Constants.COLUMN_ID,
-                Constants.COLUMN_TITLE,
-                Constants.COLUMN_DESCRIPTION,
-                Constants.COLUMN_LOCATION,
-                Constants.COLUMN_START_TIME,
-                Constants.COLUMN_END_TIME,
-                Constants.COLUMN_REMINDER_TYPE,
-                Constants.COLUMN_REMINDER_TIME,
-                Constants.COLUMN_REPEAT_TYPE,
-                Constants.COLUMN_EVENT_COLOR,
-                Constants.COLUMN_CREATED_AT,
-                Constants.COLUMN_UPDATED_AT,
-                Constants.COLUMN_IS_ENABLED
-        };
-        
-        String sortOrder = Constants.COLUMN_START_TIME + " ASC";
-        
-        Cursor cursor = db.query(
-                Constants.TABLE_EVENTS,
-                projection,
-                null,
-                null,
-                null,
-                null,
-                sortOrder
-        );
-        
-        if (cursor != null) {
-            while (cursor.moveToNext()) {
-                events.add(cursorToEvent(cursor));
+        return executeRead(db -> {
+            List<Event> events = new ArrayList<>();
+            
+            String[] projection = {
+                    Constants.COLUMN_ID,
+                    Constants.COLUMN_TITLE,
+                    Constants.COLUMN_DESCRIPTION,
+                    Constants.COLUMN_LOCATION,
+                    Constants.COLUMN_START_TIME,
+                    Constants.COLUMN_END_TIME,
+                    Constants.COLUMN_REMINDER_TYPE,
+                    Constants.COLUMN_REMINDER_TIME,
+                    Constants.COLUMN_REPEAT_TYPE,
+                    Constants.COLUMN_EVENT_COLOR,
+                    Constants.COLUMN_CREATED_AT,
+                    Constants.COLUMN_UPDATED_AT,
+                    Constants.COLUMN_IS_ENABLED
+            };
+            
+            String sortOrder = Constants.COLUMN_START_TIME + " ASC";
+            
+            Cursor cursor = db.query(
+                    Constants.TABLE_EVENTS,
+                    projection,
+                    null,
+                    null,
+                    null,
+                    null,
+                    sortOrder
+            );
+            
+            if (cursor != null) {
+                while (cursor.moveToNext()) {
+                    events.add(cursorToEvent(cursor));
+                }
+                cursor.close();
             }
-            cursor.close();
-        }
-        
-        return events;
+            return events;
+        });
     }
     
-    public List<Event> getEventsByDateRange(long startTime, long endTime) {
-        List<Event> events = new ArrayList<>();
-        SQLiteDatabase db = dbHelper.getReadableDatabase();
-        
-        String[] projection = {
-                Constants.COLUMN_ID,
-                Constants.COLUMN_TITLE,
-                Constants.COLUMN_DESCRIPTION,
-                Constants.COLUMN_LOCATION,
-                Constants.COLUMN_START_TIME,
-                Constants.COLUMN_END_TIME,
-                Constants.COLUMN_REMINDER_TYPE,
-                Constants.COLUMN_REMINDER_TIME,
-                Constants.COLUMN_REPEAT_TYPE,
-                Constants.COLUMN_EVENT_COLOR,
-                Constants.COLUMN_CREATED_AT,
-                Constants.COLUMN_UPDATED_AT,
-                Constants.COLUMN_IS_ENABLED
-        };
-        
-        String selection = Constants.COLUMN_START_TIME + " >= ? AND " + Constants.COLUMN_START_TIME + " <= ?";
-        String[] selectionArgs = {String.valueOf(startTime), String.valueOf(endTime)};
-        
-        String sortOrder = Constants.COLUMN_START_TIME + " ASC";
-        
-        Cursor cursor = db.query(
-                Constants.TABLE_EVENTS,
-                projection,
-                selection,
-                selectionArgs,
-                null,
-                null,
-                sortOrder
-        );
-        
-        if (cursor != null) {
-            while (cursor.moveToNext()) {
-                events.add(cursorToEvent(cursor));
+    public List<Event> getEventsByDateRange(final long startTime, final long endTime) {
+        return executeRead(db -> {
+            List<Event> events = new ArrayList<>();
+            
+            String[] projection = {
+                    Constants.COLUMN_ID,
+                    Constants.COLUMN_TITLE,
+                    Constants.COLUMN_DESCRIPTION,
+                    Constants.COLUMN_LOCATION,
+                    Constants.COLUMN_START_TIME,
+                    Constants.COLUMN_END_TIME,
+                    Constants.COLUMN_REMINDER_TYPE,
+                    Constants.COLUMN_REMINDER_TIME,
+                    Constants.COLUMN_REPEAT_TYPE,
+                    Constants.COLUMN_EVENT_COLOR,
+                    Constants.COLUMN_CREATED_AT,
+                    Constants.COLUMN_UPDATED_AT,
+                    Constants.COLUMN_IS_ENABLED
+            };
+            
+            String selection = Constants.COLUMN_START_TIME + " >= ? AND " + Constants.COLUMN_START_TIME + " <= ?";
+            String[] selectionArgs = {String.valueOf(startTime), String.valueOf(endTime)};
+            
+            String sortOrder = Constants.COLUMN_START_TIME + " ASC";
+            
+            Cursor cursor = db.query(
+                    Constants.TABLE_EVENTS,
+                    projection,
+                    selection,
+                    selectionArgs,
+                    null,
+                    null,
+                    sortOrder
+            );
+            
+            if (cursor != null) {
+                while (cursor.moveToNext()) {
+                    events.add(cursorToEvent(cursor));
+                }
+                cursor.close();
             }
-            cursor.close();
-        }
-        
-        return events;
+            return events;
+        });
     }
     
     public List<Event> getEventsWithReminder() {
-        List<Event> events = new ArrayList<>();
-        SQLiteDatabase db = dbHelper.getReadableDatabase();
-        
-        String[] projection = {
-                Constants.COLUMN_ID,
-                Constants.COLUMN_TITLE,
-                Constants.COLUMN_DESCRIPTION,
-                Constants.COLUMN_LOCATION,
-                Constants.COLUMN_START_TIME,
-                Constants.COLUMN_END_TIME,
-                Constants.COLUMN_REMINDER_TYPE,
-                Constants.COLUMN_REMINDER_TIME,
-                Constants.COLUMN_REPEAT_TYPE,
-                Constants.COLUMN_EVENT_COLOR,
-                Constants.COLUMN_CREATED_AT,
-                Constants.COLUMN_UPDATED_AT,
-                Constants.COLUMN_IS_ENABLED
-        };
-        
-        String selection = Constants.COLUMN_REMINDER_TYPE + " != ? AND " + Constants.COLUMN_IS_ENABLED + " = ?";
-        String[] selectionArgs = {String.valueOf(Constants.REMINDER_NONE), "1"};
-        
-        String sortOrder = Constants.COLUMN_REMINDER_TIME + " ASC";
-        
-        Cursor cursor = db.query(
-                Constants.TABLE_EVENTS,
-                projection,
-                selection,
-                selectionArgs,
-                null,
-                null,
-                sortOrder
-        );
-        
-        if (cursor != null) {
-            while (cursor.moveToNext()) {
-                events.add(cursorToEvent(cursor));
+        return executeRead(db -> {
+            List<Event> events = new ArrayList<>();
+            
+            String[] projection = {
+                    Constants.COLUMN_ID,
+                    Constants.COLUMN_TITLE,
+                    Constants.COLUMN_DESCRIPTION,
+                    Constants.COLUMN_LOCATION,
+                    Constants.COLUMN_START_TIME,
+                    Constants.COLUMN_END_TIME,
+                    Constants.COLUMN_REMINDER_TYPE,
+                    Constants.COLUMN_REMINDER_TIME,
+                    Constants.COLUMN_REPEAT_TYPE,
+                    Constants.COLUMN_EVENT_COLOR,
+                    Constants.COLUMN_CREATED_AT,
+                    Constants.COLUMN_UPDATED_AT,
+                    Constants.COLUMN_IS_ENABLED
+            };
+            
+            String selection = Constants.COLUMN_REMINDER_TYPE + " != ? AND " + Constants.COLUMN_IS_ENABLED + " = ?";
+            String[] selectionArgs = {String.valueOf(Constants.REMINDER_NONE), "1"};
+            
+            String sortOrder = Constants.COLUMN_REMINDER_TIME + " ASC";
+            
+            Cursor cursor = db.query(
+                    Constants.TABLE_EVENTS,
+                    projection,
+                    selection,
+                    selectionArgs,
+                    null,
+                    null,
+                    sortOrder
+            );
+            
+            if (cursor != null) {
+                while (cursor.moveToNext()) {
+                    events.add(cursorToEvent(cursor));
+                }
+                cursor.close();
             }
-            cursor.close();
-        }
-        
-        return events;
+            return events;
+        });
     }
     
     private Event cursorToEvent(Cursor cursor) {
