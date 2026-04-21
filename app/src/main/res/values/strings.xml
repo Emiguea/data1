@@ -48,4 +48,50 @@
     <string name="no_events">暂无日程</string>
     <string name="today">今天</string>
     <string name="tomorrow">明天</string>
+    
+    <string name="label_repeat_end">重复结束</string>
+    <string name="label_select_weekdays">选择星期</string>
+    <string name="label_repeat_count">重复次数</string>
+    <string name="label_end_date">结束日期</string>
+    
+    <string name="repeat_end_never">永不结束</string>
+    <string name="repeat_end_after">重复 %1$d 次后结束</string>
+    <string name="repeat_end_on">在 %1$s 结束</string>
+    
+    <string name="repeat_option_end_never">永不</string>
+    <string name="repeat_option_end_after">按次数</string>
+    <string name="repeat_option_end_on_date">按日期</string>
+    
+    <string name="btn_set_end_date">设置结束日期</string>
+    <string name="hint_repeat_count">请输入次数</string>
+    
+    <string name="msg_select_weekdays">请至少选择一天</string>
+    
+    <string-array name="weekday_names">
+        <item>周日</item>
+        <item>周一</item>
+        <item>周二</item>
+        <item>周三</item>
+        <item>周四</item>
+        <item>周五</item>
+        <item>周六</item>
+    </string-array>
+    
+    <string-array name="weekday_names_short">
+        <item>日</item>
+        <item>一</item>
+        <item>二</item>
+        <item>三</item>
+        <item>四</item>
+        <item>五</item>
+        <item>六</item>
+    </string-array>
+    
+    <string name="weekday_sun">日</string>
+    <string name="weekday_mon">一</string>
+    <string name="weekday_tue">二</string>
+    <string name="weekday_wed">三</string>
+    <string name="weekday_thu">四</string>
+    <string name="weekday_fri">五</string>
+    <string name="weekday_sat">六</string>
 </resources>

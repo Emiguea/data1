@@ -42,6 +42,33 @@ public class Constants {
     public static final int COLOR_LILAC = 4;
     public static final int COLOR_MINT = 5;
     
+    public static final int REPEAT_END_NEVER = 0;
+    public static final int REPEAT_END_AFTER = 1;
+    public static final int REPEAT_END_ON_DATE = 2;
+    
+    public static final int WEEKDAY_SUNDAY = 1;
+    public static final int WEEKDAY_MONDAY = 2;
+    public static final int WEEKDAY_TUESDAY = 4;
+    public static final int WEEKDAY_WEDNESDAY = 8;
+    public static final int WEEKDAY_THURSDAY = 16;
+    public static final int WEEKDAY_FRIDAY = 32;
+    public static final int WEEKDAY_SATURDAY = 64;
+    
+    public static final int WEEKDAY_MASK_ALL = WEEKDAY_SUNDAY | WEEKDAY_MONDAY | WEEKDAY_TUESDAY 
+            | WEEKDAY_WEDNESDAY | WEEKDAY_THURSDAY | WEEKDAY_FRIDAY | WEEKDAY_SATURDAY;
+    public static final int WEEKDAY_MASK_WEEKDAYS = WEEKDAY_MONDAY | WEEKDAY_TUESDAY 
+            | WEEKDAY_WEDNESDAY | WEEKDAY_THURSDAY | WEEKDAY_FRIDAY;
+    public static final int WEEKDAY_MASK_WEEKEND = WEEKDAY_SATURDAY | WEEKDAY_SUNDAY;
+    
+    public static final String COLUMN_REPEAT_END_TYPE = "repeat_end_type";
+    public static final String COLUMN_REPEAT_END_COUNT = "repeat_end_count";
+    public static final String COLUMN_REPEAT_END_DATE = "repeat_end_date";
+    public static final String COLUMN_REPEAT_WEEKDAYS = "repeat_weekdays";
+    public static final String COLUMN_REPEAT_MONTH_DAY = "repeat_month_day";
+    public static final String COLUMN_REPEAT_OCCURRENCES = "repeat_occurrences";
+    
+    public static final int DATABASE_VERSION = 2;
+    
     public static final String EXTRA_EVENT_ID = "extra_event_id";
     public static final String EXTRA_IS_NEW_EVENT = "extra_is_new_event";
     

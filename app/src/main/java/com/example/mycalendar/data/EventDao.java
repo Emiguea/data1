@@ -67,6 +67,12 @@ public class EventDao {
             values.put(Constants.COLUMN_REMINDER_TYPE, event.getReminderType());
             values.put(Constants.COLUMN_REMINDER_TIME, event.getReminderTime());
             values.put(Constants.COLUMN_REPEAT_TYPE, event.getRepeatType());
+            values.put(Constants.COLUMN_REPEAT_END_TYPE, event.getRepeatEndType());
+            values.put(Constants.COLUMN_REPEAT_END_COUNT, event.getRepeatEndCount());
+            values.put(Constants.COLUMN_REPEAT_END_DATE, event.getRepeatEndDate());
+            values.put(Constants.COLUMN_REPEAT_WEEKDAYS, event.getRepeatWeekDays());
+            values.put(Constants.COLUMN_REPEAT_MONTH_DAY, event.getRepeatMonthDay());
+            values.put(Constants.COLUMN_REPEAT_OCCURRENCES, event.getRepeatOccurrences());
             values.put(Constants.COLUMN_EVENT_COLOR, event.getEventColor());
             values.put(Constants.COLUMN_CREATED_AT, System.currentTimeMillis());
             values.put(Constants.COLUMN_UPDATED_AT, System.currentTimeMillis());
@@ -89,6 +95,12 @@ public class EventDao {
             values.put(Constants.COLUMN_REMINDER_TYPE, event.getReminderType());
             values.put(Constants.COLUMN_REMINDER_TIME, event.getReminderTime());
             values.put(Constants.COLUMN_REPEAT_TYPE, event.getRepeatType());
+            values.put(Constants.COLUMN_REPEAT_END_TYPE, event.getRepeatEndType());
+            values.put(Constants.COLUMN_REPEAT_END_COUNT, event.getRepeatEndCount());
+            values.put(Constants.COLUMN_REPEAT_END_DATE, event.getRepeatEndDate());
+            values.put(Constants.COLUMN_REPEAT_WEEKDAYS, event.getRepeatWeekDays());
+            values.put(Constants.COLUMN_REPEAT_MONTH_DAY, event.getRepeatMonthDay());
+            values.put(Constants.COLUMN_REPEAT_OCCURRENCES, event.getRepeatOccurrences());
             values.put(Constants.COLUMN_EVENT_COLOR, event.getEventColor());
             values.put(Constants.COLUMN_UPDATED_AT, System.currentTimeMillis());
             values.put(Constants.COLUMN_IS_ENABLED, event.isEnabled() ? 1 : 0);
@@ -115,21 +127,7 @@ public class EventDao {
     
     public Event getEventById(final long eventId) {
         return executeRead(db -> {
-            String[] projection = {
-                    Constants.COLUMN_ID,
-                    Constants.COLUMN_TITLE,
-                    Constants.COLUMN_DESCRIPTION,
-                    Constants.COLUMN_LOCATION,
-                    Constants.COLUMN_START_TIME,
-                    Constants.COLUMN_END_TIME,
-                    Constants.COLUMN_REMINDER_TYPE,
-                    Constants.COLUMN_REMINDER_TIME,
-                    Constants.COLUMN_REPEAT_TYPE,
-                    Constants.COLUMN_EVENT_COLOR,
-                    Constants.COLUMN_CREATED_AT,
-                    Constants.COLUMN_UPDATED_AT,
-                    Constants.COLUMN_IS_ENABLED
-            };
+            String[] projection = getFullProjection();
             
             String selection = Constants.COLUMN_ID + " = ?";
             String[] selectionArgs = {String.valueOf(eventId)};
@@ -163,22 +161,7 @@ public class EventDao {
         return executeRead(db -> {
             List<Event> events = new ArrayList<>();
             
-            String[] projection = {
-                    Constants.COLUMN_ID,
-                    Constants.COLUMN_TITLE,
-                    Constants.COLUMN_DESCRIPTION,
-                    Constants.COLUMN_LOCATION,
-                    Constants.COLUMN_START_TIME,
-                    Constants.COLUMN_END_TIME,
-                    Constants.COLUMN_REMINDER_TYPE,
-                    Constants.COLUMN_REMINDER_TIME,
-                    Constants.COLUMN_REPEAT_TYPE,
-                    Constants.COLUMN_EVENT_COLOR,
-                    Constants.COLUMN_CREATED_AT,
-                    Constants.COLUMN_UPDATED_AT,
-                    Constants.COLUMN_IS_ENABLED
-            };
-            
+            String[] projection = getFullProjection();
             String sortOrder = Constants.COLUMN_START_TIME + " ASC";
             
             Cursor cursor = null;
@@ -211,21 +194,7 @@ public class EventDao {
         return executeRead(db -> {
             List<Event> events = new ArrayList<>();
             
-            String[] projection = {
-                    Constants.COLUMN_ID,
-                    Constants.COLUMN_TITLE,
-                    Constants.COLUMN_DESCRIPTION,
-                    Constants.COLUMN_LOCATION,
-                    Constants.COLUMN_START_TIME,
-                    Constants.COLUMN_END_TIME,
-                    Constants.COLUMN_REMINDER_TYPE,
-                    Constants.COLUMN_REMINDER_TIME,
-                    Constants.COLUMN_REPEAT_TYPE,
-                    Constants.COLUMN_EVENT_COLOR,
-                    Constants.COLUMN_CREATED_AT,
-                    Constants.COLUMN_UPDATED_AT,
-                    Constants.COLUMN_IS_ENABLED
-            };
+            String[] projection = getFullProjection();
             
             String selection = Constants.COLUMN_START_TIME + " >= ? AND " + Constants.COLUMN_START_TIME + " <= ?";
             String[] selectionArgs = {String.valueOf(startTime), String.valueOf(endTime)};
@@ -262,21 +231,7 @@ public class EventDao {
         return executeRead(db -> {
             List<Event> events = new ArrayList<>();
             
-            String[] projection = {
-                    Constants.COLUMN_ID,
-                    Constants.COLUMN_TITLE,
-                    Constants.COLUMN_DESCRIPTION,
-                    Constants.COLUMN_LOCATION,
-                    Constants.COLUMN_START_TIME,
-                    Constants.COLUMN_END_TIME,
-                    Constants.COLUMN_REMINDER_TYPE,
-                    Constants.COLUMN_REMINDER_TIME,
-                    Constants.COLUMN_REPEAT_TYPE,
-                    Constants.COLUMN_EVENT_COLOR,
-                    Constants.COLUMN_CREATED_AT,
-                    Constants.COLUMN_UPDATED_AT,
-                    Constants.COLUMN_IS_ENABLED
-            };
+            String[] projection = getFullProjection();
             
             String selection = Constants.COLUMN_REMINDER_TYPE + " != ? AND " + Constants.COLUMN_IS_ENABLED + " = ?";
             String[] selectionArgs = {String.valueOf(Constants.REMINDER_NONE), "1"};
@@ -309,6 +264,59 @@ public class EventDao {
         });
     }
     
+    public int incrementRepeatOccurrences(long eventId) {
+        return executeWrite(db -> {
+            String selection = Constants.COLUMN_ID + " = ?";
+            String[] selectionArgs = {String.valueOf(eventId)};
+            
+            Cursor cursor = null;
+            try {
+                cursor = db.query(Constants.TABLE_EVENTS,
+                        new String[]{Constants.COLUMN_REPEAT_OCCURRENCES},
+                        selection, selectionArgs, null, null, null);
+                
+                if (cursor != null && cursor.moveToFirst()) {
+                    int countIndex = cursor.getColumnIndex(Constants.COLUMN_REPEAT_OCCURRENCES);
+                    int currentCount = cursor.getInt(countIndex);
+                    
+                    ContentValues values = new ContentValues();
+                    values.put(Constants.COLUMN_REPEAT_OCCURRENCES, currentCount + 1);
+                    
+                    int rows = db.update(Constants.TABLE_EVENTS, values, selection, selectionArgs);
+                    Log.d(TAG, "更新重复次数: " + currentCount + " -> " + (currentCount + 1));
+                    return rows;
+                }
+                return 0;
+            } finally {
+                closeCursor(cursor);
+            }
+        });
+    }
+    
+    private String[] getFullProjection() {
+        return new String[]{
+                Constants.COLUMN_ID,
+                Constants.COLUMN_TITLE,
+                Constants.COLUMN_DESCRIPTION,
+                Constants.COLUMN_LOCATION,
+                Constants.COLUMN_START_TIME,
+                Constants.COLUMN_END_TIME,
+                Constants.COLUMN_REMINDER_TYPE,
+                Constants.COLUMN_REMINDER_TIME,
+                Constants.COLUMN_REPEAT_TYPE,
+                Constants.COLUMN_REPEAT_END_TYPE,
+                Constants.COLUMN_REPEAT_END_COUNT,
+                Constants.COLUMN_REPEAT_END_DATE,
+                Constants.COLUMN_REPEAT_WEEKDAYS,
+                Constants.COLUMN_REPEAT_MONTH_DAY,
+                Constants.COLUMN_REPEAT_OCCURRENCES,
+                Constants.COLUMN_EVENT_COLOR,
+                Constants.COLUMN_CREATED_AT,
+                Constants.COLUMN_UPDATED_AT,
+                Constants.COLUMN_IS_ENABLED
+        };
+    }
+    
     private void closeCursor(Cursor cursor) {
         if (cursor != null && !cursor.isClosed()) {
             try {
@@ -331,6 +339,12 @@ public class EventDao {
         int reminderTypeIndex = cursor.getColumnIndexOrThrow(Constants.COLUMN_REMINDER_TYPE);
         int reminderTimeIndex = cursor.getColumnIndexOrThrow(Constants.COLUMN_REMINDER_TIME);
         int repeatTypeIndex = cursor.getColumnIndexOrThrow(Constants.COLUMN_REPEAT_TYPE);
+        int repeatEndTypeIndex = cursor.getColumnIndex(Constants.COLUMN_REPEAT_END_TYPE);
+        int repeatEndCountIndex = cursor.getColumnIndex(Constants.COLUMN_REPEAT_END_COUNT);
+        int repeatEndDateIndex = cursor.getColumnIndex(Constants.COLUMN_REPEAT_END_DATE);
+        int repeatWeekDaysIndex = cursor.getColumnIndex(Constants.COLUMN_REPEAT_WEEKDAYS);
+        int repeatMonthDayIndex = cursor.getColumnIndex(Constants.COLUMN_REPEAT_MONTH_DAY);
+        int repeatOccurrencesIndex = cursor.getColumnIndex(Constants.COLUMN_REPEAT_OCCURRENCES);
         int eventColorIndex = cursor.getColumnIndexOrThrow(Constants.COLUMN_EVENT_COLOR);
         int createdAtIndex = cursor.getColumnIndexOrThrow(Constants.COLUMN_CREATED_AT);
         int updatedAtIndex = cursor.getColumnIndexOrThrow(Constants.COLUMN_UPDATED_AT);
@@ -345,6 +359,26 @@ public class EventDao {
         event.setReminderType(cursor.getInt(reminderTypeIndex));
         event.setReminderTime(cursor.getLong(reminderTimeIndex));
         event.setRepeatType(cursor.getInt(repeatTypeIndex));
+        
+        if (repeatEndTypeIndex >= 0 && !cursor.isNull(repeatEndTypeIndex)) {
+            event.setRepeatEndType(cursor.getInt(repeatEndTypeIndex));
+        }
+        if (repeatEndCountIndex >= 0 && !cursor.isNull(repeatEndCountIndex)) {
+            event.setRepeatEndCount(cursor.getInt(repeatEndCountIndex));
+        }
+        if (repeatEndDateIndex >= 0 && !cursor.isNull(repeatEndDateIndex)) {
+            event.setRepeatEndDate(cursor.getLong(repeatEndDateIndex));
+        }
+        if (repeatWeekDaysIndex >= 0 && !cursor.isNull(repeatWeekDaysIndex)) {
+            event.setRepeatWeekDays(cursor.getInt(repeatWeekDaysIndex));
+        }
+        if (repeatMonthDayIndex >= 0 && !cursor.isNull(repeatMonthDayIndex)) {
+            event.setRepeatMonthDay(cursor.getInt(repeatMonthDayIndex));
+        }
+        if (repeatOccurrencesIndex >= 0 && !cursor.isNull(repeatOccurrencesIndex)) {
+            event.setRepeatOccurrences(cursor.getInt(repeatOccurrencesIndex));
+        }
+        
         event.setEventColor(cursor.getInt(eventColorIndex));
         event.setCreatedAt(cursor.getLong(createdAtIndex));
         event.setUpdatedAt(cursor.getLong(updatedAtIndex));

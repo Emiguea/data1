@@ -91,8 +91,11 @@ public class EventAdapter extends RecyclerView.Adapter<EventAdapter.EventViewHol
         void bind(Event event) {
             tvTitle.setText(event.getTitle());
             
-            String startTime = DateTimeUtils.formatTime(context, event.getStartTime());
-            String endTime = DateTimeUtils.formatTime(context, event.getEndTime());
+            long effectiveStartTime = event.getEffectiveStartTime();
+            long effectiveEndTime = event.getEffectiveEndTime();
+            
+            String startTime = DateTimeUtils.formatTime(context, effectiveStartTime);
+            String endTime = DateTimeUtils.formatTime(context, effectiveEndTime);
             tvTime.setText(startTime + " - " + endTime);
             
             int colorRes = DateTimeUtils.getEventColorResId(event.getEventColor());
@@ -114,7 +117,25 @@ public class EventAdapter extends RecyclerView.Adapter<EventAdapter.EventViewHol
             
             if (event.isRepeating()) {
                 repeatContainer.setVisibility(View.VISIBLE);
-                tvRepeat.setText(DateTimeUtils.getRepeatText(context, event.getRepeatType()));
+                
+                StringBuilder repeatText = new StringBuilder();
+                repeatText.append(DateTimeUtils.getRepeatText(context, event.getRepeatType()));
+                
+                if (event.getRepeatType() == Constants.REPEAT_WEEKLY) {
+                    String weekDaysText = DateTimeUtils.getWeekDaysDisplayText(context, event.getRepeatWeekDays());
+                    if (!weekDaysText.isEmpty()) {
+                        repeatText.append(" (").append(weekDaysText).append(")");
+                    }
+                }
+                
+                if (event.hasRepeatEnd()) {
+                    String endText = DateTimeUtils.getRepeatEndDisplayText(context, event);
+                    if (!endText.isEmpty()) {
+                        repeatText.append(" - ").append(endText);
+                    }
+                }
+                
+                tvRepeat.setText(repeatText.toString());
             } else {
                 repeatContainer.setVisibility(View.GONE);
             }

@@ -168,4 +168,180 @@ public class DateTimeUtils {
         calendar.add(Calendar.YEAR, years);
         return calendar.getTimeInMillis();
     }
+    
+    public static int calendarDayToWeekDayConstant(int calendarDayOfWeek) {
+        switch (calendarDayOfWeek) {
+            case Calendar.SUNDAY:
+                return Constants.WEEKDAY_SUNDAY;
+            case Calendar.MONDAY:
+                return Constants.WEEKDAY_MONDAY;
+            case Calendar.TUESDAY:
+                return Constants.WEEKDAY_TUESDAY;
+            case Calendar.WEDNESDAY:
+                return Constants.WEEKDAY_WEDNESDAY;
+            case Calendar.THURSDAY:
+                return Constants.WEEKDAY_THURSDAY;
+            case Calendar.FRIDAY:
+                return Constants.WEEKDAY_FRIDAY;
+            case Calendar.SATURDAY:
+                return Constants.WEEKDAY_SATURDAY;
+            default:
+                return Constants.WEEKDAY_SUNDAY;
+        }
+    }
+    
+    public static int weekDayConstantToCalendarDay(int weekDayConstant) {
+        switch (weekDayConstant) {
+            case Constants.WEEKDAY_SUNDAY:
+                return Calendar.SUNDAY;
+            case Constants.WEEKDAY_MONDAY:
+                return Calendar.MONDAY;
+            case Constants.WEEKDAY_TUESDAY:
+                return Calendar.TUESDAY;
+            case Constants.WEEKDAY_WEDNESDAY:
+                return Calendar.WEDNESDAY;
+            case Constants.WEEKDAY_THURSDAY:
+                return Calendar.THURSDAY;
+            case Constants.WEEKDAY_FRIDAY:
+                return Calendar.FRIDAY;
+            case Constants.WEEKDAY_SATURDAY:
+                return Calendar.SATURDAY;
+            default:
+                return Calendar.SUNDAY;
+        }
+    }
+    
+    public static boolean isDayInWeekDays(long timestamp, int weekDaysMask) {
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTimeInMillis(timestamp);
+        int calendarDay = calendar.get(Calendar.DAY_OF_WEEK);
+        int weekDayConstant = calendarDayToWeekDayConstant(calendarDay);
+        return (weekDaysMask & weekDayConstant) != 0;
+    }
+    
+    public static long calculateNextRepeatDate(com.example.mycalendar.model.Event event, long fromTime) {
+        if (!event.isRepeating()) {
+            return -1;
+        }
+        
+        long currentTime = event.getStartTime();
+        if (currentTime <= fromTime) {
+            currentTime = fromTime + 60000;
+        }
+        
+        Calendar baseCal = Calendar.getInstance();
+        baseCal.setTimeInMillis(event.getStartTime());
+        
+        Calendar checkCal = Calendar.getInstance();
+        checkCal.setTimeInMillis(currentTime);
+        
+        long duration = event.getEndTime() - event.getStartTime();
+        
+        switch (event.getRepeatType()) {
+            case Constants.REPEAT_DAILY:
+                while (checkCal.getTimeInMillis() <= fromTime) {
+                    checkCal.add(Calendar.DAY_OF_YEAR, 1);
+                }
+                return checkCal.getTimeInMillis();
+                
+            case Constants.REPEAT_WEEKLY:
+                while (checkCal.getTimeInMillis() <= fromTime || 
+                       !isDayInWeekDays(checkCal.getTimeInMillis(), event.getRepeatWeekDays())) {
+                    checkCal.add(Calendar.DAY_OF_YEAR, 1);
+                }
+                return checkCal.getTimeInMillis();
+                
+            case Constants.REPEAT_MONTHLY:
+                int targetDay;
+                if (event.getRepeatMonthDay() > 0) {
+                    targetDay = event.getRepeatMonthDay();
+                } else {
+                    targetDay = baseCal.get(Calendar.DAY_OF_MONTH);
+                }
+                
+                while (checkCal.getTimeInMillis() <= fromTime) {
+                    int maxDay = checkCal.getActualMaximum(Calendar.DAY_OF_MONTH);
+                    int actualDay = Math.min(targetDay, maxDay);
+                    checkCal.set(Calendar.DAY_OF_MONTH, actualDay);
+                    
+                    if (checkCal.getTimeInMillis() <= fromTime) {
+                        checkCal.add(Calendar.MONTH, 1);
+                    } else {
+                        break;
+                    }
+                }
+                return checkCal.getTimeInMillis();
+                
+            case Constants.REPEAT_YEARLY:
+                while (checkCal.getTimeInMillis() <= fromTime) {
+                    checkCal.add(Calendar.YEAR, 1);
+                }
+                return checkCal.getTimeInMillis();
+                
+            default:
+                return -1;
+        }
+    }
+    
+    public static boolean isRepeatEnded(com.example.mycalendar.model.Event event, long checkTime, int occurrences) {
+        if (!event.hasRepeatEnd()) {
+            return false;
+        }
+        
+        switch (event.getRepeatEndType()) {
+            case Constants.REPEAT_END_AFTER:
+                return occurrences >= event.getRepeatEndCount();
+                
+            case Constants.REPEAT_END_ON_DATE:
+                return checkTime > event.getRepeatEndDate();
+                
+            default:
+                return false;
+        }
+    }
+    
+    public static String getWeekDaysDisplayText(Context context, int weekDaysMask) {
+        StringBuilder builder = new StringBuilder();
+        String[] dayNames = context.getResources().getStringArray(R.array.weekday_names);
+        
+        int[] constants = {
+                Constants.WEEKDAY_SUNDAY,
+                Constants.WEEKDAY_MONDAY,
+                Constants.WEEKDAY_TUESDAY,
+                Constants.WEEKDAY_WEDNESDAY,
+                Constants.WEEKDAY_THURSDAY,
+                Constants.WEEKDAY_FRIDAY,
+                Constants.WEEKDAY_SATURDAY
+        };
+        
+        boolean first = true;
+        for (int i = 0; i < constants.length; i++) {
+            if ((weekDaysMask & constants[i]) != 0) {
+                if (!first) {
+                    builder.append(", ");
+                }
+                builder.append(dayNames[i]);
+                first = false;
+            }
+        }
+        
+        return builder.toString();
+    }
+    
+    public static String getRepeatEndDisplayText(Context context, com.example.mycalendar.model.Event event) {
+        if (!event.hasRepeatEnd()) {
+            return context.getString(R.string.repeat_end_never);
+        }
+        
+        switch (event.getRepeatEndType()) {
+            case Constants.REPEAT_END_AFTER:
+                return context.getString(R.string.repeat_end_after, event.getRepeatEndCount());
+                
+            case Constants.REPEAT_END_ON_DATE:
+                return context.getString(R.string.repeat_end_on, formatDate(context, event.getRepeatEndDate()));
+                
+            default:
+                return "";
+        }
+    }
 }

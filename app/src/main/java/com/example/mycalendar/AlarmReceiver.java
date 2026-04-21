@@ -29,7 +29,7 @@ public class AlarmReceiver extends BroadcastReceiver {
             NotificationHelper.showEventNotification(context, event);
             
             if (event.isRepeating()) {
-                ReminderManager.scheduleReminder(context, event);
+                ReminderManager.scheduleNextRepeatingReminder(context, event);
             }
         }
     }
