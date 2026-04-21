@@ -3,7 +3,7 @@ package com.example.mycalendar.utils;
 public class Constants {
     
     public static final String DATABASE_NAME = "MyCalendar.db";
-    public static final int DATABASE_VERSION = 1;
+    public static final int DATABASE_VERSION = 2;
     
     public static final String TABLE_EVENTS = "events";
     
@@ -66,8 +66,6 @@ public class Constants {
     public static final String COLUMN_REPEAT_WEEKDAYS = "repeat_weekdays";
     public static final String COLUMN_REPEAT_MONTH_DAY = "repeat_month_day";
     public static final String COLUMN_REPEAT_OCCURRENCES = "repeat_occurrences";
-    
-    public static final int DATABASE_VERSION = 2;
     
     public static final String EXTRA_EVENT_ID = "extra_event_id";
     public static final String EXTRA_IS_NEW_EVENT = "extra_is_new_event";
