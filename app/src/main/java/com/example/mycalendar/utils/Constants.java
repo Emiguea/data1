@@ -77,8 +77,16 @@ public class Constants {
     
     public static final String ACTION_DISMISS_NOTIFICATION = "com.example.mycalendar.ACTION_DISMISS";
     public static final String ACTION_OPEN_EVENT = "com.example.mycalendar.ACTION_OPEN";
+    public static final String ACTION_SNOOZE = "com.example.mycalendar.ACTION_SNOOZE";
+    public static final String ACTION_STOP_ALARM = "com.example.mycalendar.ACTION_STOP_ALARM";
+    public static final String ACTION_FULL_SCREEN = "com.example.mycalendar.ACTION_FULL_SCREEN";
     
     public static final int REQUEST_CODE_EDIT_EVENT = 1001;
     public static final int RESULT_EVENT_SAVED = 1002;
     public static final int RESULT_EVENT_DELETED = 1003;
+    
+    public static final int SNOOZE_DURATION_MINUTES = 5;
+    
+    public static final String WAKE_LOCK_TAG = "MyCalendar:AlarmWakeLock";
+    public static final long WAKE_LOCK_TIMEOUT = 5 * 60 * 1000L;
 }

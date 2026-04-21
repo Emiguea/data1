@@ -191,4 +191,70 @@ public class ReminderManager {
             }
         }
     }
+    
+    public static void scheduleSnoozeReminder(Context context, Event event) {
+        if (event.getReminderTime() <= 0) {
+            return;
+        }
+        
+        long reminderTime = event.getReminderTime();
+        long currentTime = System.currentTimeMillis();
+        
+        if (reminderTime < currentTime) {
+            return;
+        }
+        
+        AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        Intent intent = new Intent(context, AlarmReceiver.class);
+        intent.putExtra(Constants.EXTRA_EVENT_ID, event.getId());
+        
+        int requestCode = (int) (System.currentTimeMillis() % 100000);
+        
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        
+        PendingIntent pendingIntent = PendingIntent.getBroadcast(
+                context,
+                requestCode,
+                intent,
+                flags
+        );
+        
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    if (alarmManager.canScheduleExactAlarms()) {
+                        alarmManager.setExactAndAllowWhileIdle(
+                                AlarmManager.RTC_WAKEUP,
+                                reminderTime,
+                                pendingIntent
+                        );
+                    } else {
+                        alarmManager.setAndAllowWhileIdle(
+                                AlarmManager.RTC_WAKEUP,
+                                reminderTime,
+                                pendingIntent
+                        );
+                    }
+                } else {
+                    alarmManager.setExactAndAllowWhileIdle(
+                            AlarmManager.RTC_WAKEUP,
+                            reminderTime,
+                            pendingIntent
+                    );
+                }
+            } else {
+                alarmManager.setExact(
+                        AlarmManager.RTC_WAKEUP,
+                        reminderTime,
+                        pendingIntent
+                );
+            }
+            Log.d(TAG, "安排延后提醒: Event ID=" + event.getId() + ", 时间=" + reminderTime);
+        } catch (SecurityException e) {
+            Log.e(TAG, "安排延后提醒时权限不足", e);
+        }
+    }
 }

@@ -16,9 +16,16 @@
     <string name="label_repeat">重复</string>
     <string name="label_description">描述</string>
     
-    <string name="btn_save">保存</string>
     <string name="btn_cancel">取消</string>
+    <string name="btn_save">保存</string>
     <string name="btn_delete">删除</string>
+    <string name="btn_stop">关闭</string>
+    <string name="btn_snooze">延后 %1$d 分钟</string>
+    <string name="msg_snoozed">已延后 %1$d 分钟</string>
+    <string name="msg_alarm_stopped">提醒已关闭</string>
+    
+    <string name="channel_name">日程提醒</string>
+    <string name="channel_description">日程事件的提醒通知</string>
     <string name="btn_add">添加</string>
     
     <string name="repeat_none">不重复</string>
