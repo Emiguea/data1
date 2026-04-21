@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">My Calendar</string>
+    <string name="title_main">日程</string>
+    <string name="title_edit_event">编辑日程</string>
+    <string name="title_add_event">新建日程</string>
+    
+    <string name="hint_event_title">日程标题</string>
+    <string name="hint_event_location">地点</string>
+    <string name="hint_event_description">描述</string>
+    
+    <string name="label_start_time">开始时间</string>
+    <string name="label_end_time">结束时间</string>
+    <string name="label_location">地点</string>
+    <string name="label_reminder">提醒</string>
+    <string name="label_repeat">重复</string>
+    <string name="label_description">描述</string>
+    
+    <string name="btn_save">保存</string>
+    <string name="btn_cancel">取消</string>
+    <string name="btn_delete">删除</string>
+    <string name="btn_add">添加</string>
+    
+    <string name="repeat_none">不重复</string>
+    <string name="repeat_daily">每天</string>
+    <string name="repeat_weekly">每周</string>
+    <string name="repeat_monthly">每月</string>
+    <string name="repeat_yearly">每年</string>
+    
+    <string name="reminder_none">无提醒</string>
+    <string name="reminder_at_time">准时</string>
+    <string name="reminder_5_min">提前5分钟</string>
+    <string name="reminder_15_min">提前15分钟</string>
+    <string name="reminder_30_min">提前30分钟</string>
+    <string name="reminder_1_hour">提前1小时</string>
+    <string name="reminder_1_day">提前1天</string>
+    
+    <string name="msg_save_success">保存成功</string>
+    <string name="msg_delete_success">删除成功</string>
+    <string name="msg_delete_confirm">确定要删除这个日程吗？</string>
+    <string name="msg_confirm">确认</string>
+    <string name="msg_cancel">取消</string>
+    
+    <string name="notif_channel_name">日程提醒</string>
+    <string name="notif_channel_desc">日程事件的提醒通知</string>
+    <string name="notif_reminder_title">日程提醒</string>
+    
+    <string name="no_events">暂无日程</string>
+    <string name="today">今天</string>
+    <string name="tomorrow">明天</string>
+</resources>
